@@ -1,0 +1,107 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "source-bound-academic-presentation/1.0 (deck model)",
+  "type": "object",
+  "required": ["schema", "title", "slides"],
+  "properties": {
+    "schema": {"const": "source-bound-academic-presentation/1.0"},
+    "title": {"type": "string"},
+    "audience": {"type": "string"},
+    "duration_minutes": {"type": "number"},
+    "paper_citation": {"type": "string"},
+    "paper_citation_evidence": {"$ref": "#/definitions/evidence"},
+    "template_path": {"type": ["string", "null"]},
+    "constraints": {"type": "object"},
+    "slides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "role", "title", "claim"],
+        "properties": {
+          "id": {"type": "string"},
+          "role": {"type": "string", "description": "title|problem|method|results|conclusion|limitations|..."},
+          "template_layout": {"type": "string"},
+          "title": {"type": "string"},
+          "claim": {"type": "string", "description": "the single primary claim of this page"},
+          "evidence_id": {"type": "string"},
+          "claim_evidence": {"$ref": "#/definitions/evidence"},
+          "claims": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["eid", "text"],
+              "properties": {
+                "eid": {"type": "string"},
+                "kind": {"type": "string", "enum": ["qualitative", "quantitative", "schematic"]},
+                "text": {"type": "string"},
+                "label": {"type": "string"},
+                "value": {},
+                "display": {"type": "string", "description": "verbatim display string for quantitative claims"},
+                "unit": {"type": "string"},
+                "attribution": {"type": "string"},
+                "asset_refs": {"type": "array", "items": {"type": "string"}},
+                "evidence": {"$ref": "#/definitions/evidence"}
+              }
+            }
+          },
+          "table": {
+            "type": "object",
+            "properties": {
+              "columns": {"type": "array", "items": {"type": "string"}},
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["cells"],
+                  "properties": {
+                    "eid": {"type": "string"},
+                    "cells": {"type": "array", "items": {"type": "string"}},
+                    "evidence": {"$ref": "#/definitions/evidence"}
+                  }
+                }
+              }
+            }
+          },
+          "asset_refs": {"type": "array", "items": {"type": "string"}},
+          "assets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "kind"],
+              "properties": {
+                "id": {"type": "string"},
+                "kind": {"type": "string", "enum": ["source_figure", "source_table", "schematic", "equation"]},
+                "source_pdf": {"type": "string"},
+                "page": {"type": "integer"},
+                "crop": {"type": "array", "items": {"type": "number"}, "description": "[left,top,width,height] normalized"},
+                "path": {"type": "string", "description": "resolved image path (filled by extract step)"},
+                "evidence": {"$ref": "#/definitions/evidence"}
+              }
+            }
+          },
+          "notes": {
+            "type": "object",
+            "description": "non-repetitive prose; do NOT copy title/claim/bullets verbatim",
+            "properties": {
+              "transition": {"type": "string"},
+              "emphasis": {"type": "string"},
+              "backup": {"type": "string"},
+              "limits": {"type": "string"}
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "evidence": {
+      "type": "object",
+      "required": ["quote", "locator", "source"],
+      "properties": {
+        "quote": {"type": "string", "description": "verbatim source string"},
+        "locator": {"type": "string", "description": "section / figure / table / page"},
+        "source": {"type": "string", "description": "file name or citation"}
+      }
+    }
+  }
+}
