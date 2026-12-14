@@ -216,6 +216,16 @@ def add_source_footer(slide, text, W, H):
 def build_with_pptx(model, template, out, manifest_path):
     from pptx import Presentation
     prs = Presentation(template)
+    # Drop any starter/placeholder slides so the built deck matches the model
+    # exactly (slide_count check). The slide master and layouts are untouched;
+    # a starting deck that must be edited is handled by edit_deck.py instead.
+    # Drop both the sldId entry and its relationship so the orphan slide part
+    # is not serialized (otherwise the next add_slide reuses slide1.xml and the
+    # package gets a duplicate partname that breaks LibreOffice export).
+    sld_id_lst = prs.slides._sldIdLst
+    for sld_id in list(sld_id_lst):
+        prs.part.drop_rel(sld_id.rId)
+        sld_id_lst.remove(sld_id)
     W, H = prs.slide_width, prs.slide_height
     pages = model.get("slides") or []
     manifest = {"deck": out, "engine": "python-pptx", "template": template,
@@ -506,8 +516,12 @@ def main():
             engine = "python-pptx"
         except Exception as e:
             limitation = "python-pptx build failed (%s); fell back to minimal builder" % e
+    elif args.template and not os.path.isfile(args.template):
+        limitation = "template not found at %s; used stdlib minimal builder (no master/layout applied)" % args.template
     elif args.template and not try_import_pptx():
         limitation = "python-pptx unavailable; used stdlib minimal builder (template not applied)"
+    else:
+        limitation = "no template provided; used stdlib minimal builder (no master/layout applied)"
 
     if manifest is None:
         manifest = build_minimal(model, args.out, args.manifest)
