@@ -92,10 +92,12 @@ def main():
                 if 1 <= idx <= len(slides):
                     rec["before"] = {"title": (slides[idx - 1].shapes.title.text
                                                if slides[idx - 1].shapes.title else "")}
-                    rId = slides[idx - 1].element.getparent().index(
-                        slides[idx - 1].element)
-                    prs.slides._sldIdLst.remove(
-                        prs.slides._sldIdLst[rId])
+                    # Remove both the sldId entry and its relationship so the
+                    # orphan slide part is not serialized (otherwise the saved
+                    # package keeps a slide that is no longer in sldIdLst).
+                    sld_id = prs.slides._sldIdLst[idx - 1]
+                    prs.part.drop_rel(sld_id.rId)
+                    prs.slides._sldIdLst.remove(sld_id)
                     slides = list(prs.slides)
                     rec["after"] = None
                 else:
