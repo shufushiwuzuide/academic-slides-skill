@@ -36,10 +36,13 @@ def pdf_page_count(pdf):
             m = re.search(r"Pages:\s+(\d+)", p.stdout)
             if m:
                 return int(m.group(1))
-    # fallback: count via pdftotext form feeds
+    # fallback: count non-empty pages via pdftotext form feeds. poppler prints a
+    # form feed after every page including the last, so counting feeds over-counts
+    # by one; count non-empty segments instead.
     txt = run(["pdftotext", pdf, "-"]).stdout if which("pdftotext") else ""
     if txt:
-        return max(1, txt.count("\f") + (1 if txt.strip() else 0))
+        pages = [s for s in txt.split("\f") if s.strip()]
+        return max(1, len(pages))
     return None
 
 
@@ -72,6 +75,17 @@ def main():
     report = {"deck": args.deck, "status": "ok", "warnings": [], "previews": []}
 
     soffice = which("soffice") or which("libreoffice")
+    if not soffice:
+        for cand in (r"%PROGRAMFILES%\LibreOffice\program\soffice.exe",
+                     r"%PROGRAMFILES(X86)%\LibreOffice\program\soffice.exe",
+                     r"%LOCALAPPDATA%\Programs\LibreOffice\program\soffice.exe",
+                     "/usr/bin/libreoffice", "/usr/bin/soffice",
+                     "/opt/libreoffice/program/soffice",
+                     "/usr/lib/libreoffice/program/soffice"):
+            cand = os.path.expandvars(cand)
+            if os.path.isfile(cand):
+                soffice = cand
+                break
     if not soffice:
         report["status"] = "failed"
         report["error"] = "soffice/LibreOffice not found; cannot export PDF"
