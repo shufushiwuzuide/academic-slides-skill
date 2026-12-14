@@ -114,9 +114,13 @@ python3 "$SKILL/scripts/build_deck.py" /app/work/deck-model-with-assets.json \
   -o /app/output/presentation.pptx --manifest /app/output/slide_manifest.json
 ```
 Fills the template's title/body/picture placeholders, native tables, figure images,
-source footers, and speaker notes; never edits the master. If python-pptx is
-missing and cannot be installed, it falls back to a minimal valid PPTX and records
-that limitation. `slide_manifest.json` is the per-page gold standard.
+source footers, and speaker notes; never edits the master. Any starter/placeholder
+slides already in the template are dropped first (both the `sldId` entry and its
+relationship, so no orphan slide part is serialized) so the deck matches the model
+exactly; a starting deck whose existing pages must be kept is edited with
+`edit_deck.py` instead. If python-pptx is missing and cannot be installed, it falls
+back to a minimal valid PPTX and records that limitation. `slide_manifest.json` is
+the per-page gold standard.
 
 ### 6. Re-read and render
 ```bash
