@@ -22,8 +22,10 @@ contain `case_id` plus **every field the contract names**. `write_result.py`:
 - `status` — `complete` (deck + PDF + previews produced, no blocking limitation),
   `partial` (produced but with identified limits), `failed` (no editable deck).
 - `sources` — every input file actually read, with its role and path.
-- `uncertainty` — a list of *specific* items: what could not be determined and why.
-  Keep it empty when there is nothing to flag; do not pad it.
+- `uncertainty` — a list of *specific* items, each carrying a `category` (one of
+  `material_missing` / `cannot_judge` / `run_failed`) and a `note` explaining what
+  could not be determined and why. Keep it empty when there is nothing to flag;
+  do not pad it.
 - `change_records` — the version/edit log: what changed, on which page, before/after,
   and why. This is what makes rollback and cross-version comparison possible.
 - `deliverables` — paths and counts for the editable deck, rendered PDF, per-page
