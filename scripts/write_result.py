@@ -156,12 +156,19 @@ def main():
         "limitations": limitations,
     }
 
+    def u(category, note):
+        return {"category": category, "note": note}
+
     if not deck:
-        result["uncertainty"].append("no editable deck produced")
+        result["uncertainty"].append(u("run_failed", "no editable deck produced"))
     if paper and not paper.get("figures"):
-        result["uncertainty"].append("no figure captions detected in source text")
+        result["uncertainty"].append(u("material_missing", "no figure captions detected in source text"))
     if contract_key is None:
-        result["uncertainty"].append("no output_contract found in case.json; standard fields only")
+        result["uncertainty"].append(u("material_missing", "no output_contract found in case.json; standard fields only"))
+    if verify.get("status") == "fail":
+        result["uncertainty"].append(u("run_failed", "verification failed: %d failing checks" % verify.get("failures")))
+    if deck and not pdf:
+        result["uncertainty"].append(u("run_failed", "no rendered PDF produced"))
 
     result["output_contract"] = contract
     if isinstance(contract, dict):
@@ -174,7 +181,7 @@ def main():
             else:
                 result[name] = spec
                 result["uncertainty"].append(
-                    "output_contract field '%s' not mapped to a computed artifact; kept spec" % name)
+                    u("cannot_judge", "output_contract field '%s' not mapped to a computed artifact; kept spec" % name))
     elif isinstance(contract, list):
         for name in contract:
             if isinstance(name, str) and name != "case_id" and name not in result:
