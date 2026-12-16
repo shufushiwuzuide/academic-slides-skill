@@ -28,6 +28,15 @@ algorithm, or decorative marketing slides without evidence requirements.
 - Budget per case: 64 model requests / 900 s / 16384 tokens per response. Write an
   honest partial `result.json` early and improve it incrementally.
 
+## Dependencies
+
+- `python-pptx==1.0.2` — build/edit/verify. The scripts auto-install it via
+  `python -m pip install python-pptx` when missing, and fall back to a stdlib
+  minimal builder (recorded as a limitation) when it cannot be installed.
+- LibreOffice (`soffice`) and poppler (`pdftoppm`/`pdfinfo`) — real PDF/PNG
+  rendering. When absent, `render_check.py` records the limitation and never
+  fabricates a PDF.
+
 ## Hard rules
 
 1. **Numbers are verbatim.** Every quantitative value/unit/display on a slide comes
@@ -166,6 +175,20 @@ python3 "$SKILL/scripts/edit_deck.py" --start /input/original.pptx \
 Each op records `{before, after, reason}`; the master/layout is untouched; refused
 ops exit non-zero without partial effects. Re-verify and re-render after editing.
 
+## Three-class uncertainty (report each class separately)
+
+Every `uncertainty` entry carries a `category`, and the task's three classes are
+reported **separately** — never merged into one flat "uncertain":
+
+| category | applies to |
+|-|-|
+| `material_missing` | input case/paper unreadable, missing figure/table, no case_id (`init_result.py` auto-fills this) |
+| `cannot_judge` | source not located, number not verbatim, ambiguous interpretation, unresolved model-check warnings |
+| `run_failed` | no editable deck, verification/export/render failures, time budget exhausted |
+
+`write_result.py` maps each gap to one of these three classes and
+`references/contract_and_result.md` documents the same mapping.
+
 ## Error handling (report, do not guess)
 
 - **PDF text empty/garbled**: try `pdftotext -layout`, then `-raw`, then OCR the
@@ -198,3 +221,12 @@ python3 "$SKILL/scripts/check_deck.py" "$SKILL/assets/deck_model.example.json" -
 python3 "$SKILL/scripts/build_deck.py" "$SKILL/assets/deck_model.example.json" -o /app/work/example.pptx --manifest /app/work/example-manifest.json
 python3 "$SKILL/scripts/verify_deck.py" "$SKILL/assets/deck_model.example.json" /app/work/example.pptx --out /app/work/example-verify.json
 ```
+Illustrative outputs (synthetic, not a real case): `example.pptx` (editable deck),
+`example-manifest.json` (per-page gold standard), `example-verify.json`. The
+native-package, slide-count, and title+claim checks always pass; the speaker-notes
+checks (`notes_quote_source_locator`, `notes_not_discrete`) require the
+python-pptx build engine and pass in the full environment — when python-pptx is
+absent, `build_deck.py` falls back to the stdlib minimal builder (no master/layout
+and no notes), so those notes checks are expected to fail and the limitation is
+recorded in the manifest. A real run additionally writes
+`rendered/presentation.pdf` and per-page PNG previews via `render_check.py`.
